@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.0.2] - 2026-12-19
+
+- `/loop-redirect` opens a settings screen in Pi: on/off, sensitivity, each detector, redirect style, your own
+  instruction for the model, extra limits, and every threshold. Nothing needs to be edited outside Pi.
+- The same options work as typed arguments, with completion, for example `/loop-redirect sensitivity high`.
+- Settings are saved in `loop-redirect.json` in Pi's agent folder and survive restarts. Before, turning the extension
+  off lasted only until `/reload`.
+- `/loopredirect` is gone. Use `/loop-redirect`.
+- Packaged for npm as `pi-loop-redirect`.
+- Default behaviour is unchanged.
+
 ## [0.0.1] - 2026-12-19
 
 First public release.

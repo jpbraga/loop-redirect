@@ -13,21 +13,22 @@ and type "continue". loop-redirect breaks the loop, tells the model what happene
 - **No blocked calls.** A repeated tool call still runs. The model gets a note with the result.
 - **No stopped runs.** When a looping response has to be cut, the run resumes by itself.
 - **Clean context.** The repeated part of a cut response is trimmed, so the model does not read its own loop again.
-- **No setup.** One TypeScript file with no dependencies. It makes no network requests and writes no files.
+- **Adjustable in Pi.** `/loop-redirect` opens a screen with every option. There is no file to edit.
+- **No setup.** It works after the install, has no dependencies and makes no network requests.
 
 Tested with Pi 1.10.0.
 
 ## Install
 
 ```bash
-pi install git:github.com/jpbraga/loop-redirect@v0.0.1
+pi install npm:pi-loop-redirect
 ```
 
-Leave out `@v0.0.1` to follow the main branch. Start Pi again, or run `/reload`, and type `/loopredirect` to check that
-it is on.
+Or from GitHub: `pi install git:github.com/jpbraga/loop-redirect@v0.0.2`. Start Pi again, or run `/reload`, and type `/loop-redirect` to see
+its settings.
 
-To work on the code, clone the repository and link it into Pi's extensions folder instead. Use one method or the other,
-not both, or the extension loads twice.
+To work on the code, clone the repository and link it into Pi's extensions folder instead. Use only one of these
+methods, or the extension loads twice.
 
 ```bash
 git clone https://github.com/jpbraga/loop-redirect.git
@@ -62,27 +63,61 @@ There is no limit on the number of cuts. From the third cut of the same prompt o
 also gets a thinking budget of 16,384 tokens and a presence penalty of at least 1.0. Only that one request is changed.
 The counters start over with your next message.
 
-## Command
+## Settings
+
+Type `/loop-redirect`:
+
+```text
+Loop redirect
+Changes apply and are saved right away. This session: 2 notes, 1 messages, 1 cuts.
+
+→ Loop redirect           enabled
+  Sensitivity             normal
+  Repeated tool calls     note+message
+  Failing tools           on
+  Cut looping responses   reasoning+answer
+  Near-identical answers  on
+  Redirect style          standard
+  Extra limits from cut   3
+  Extra instruction       none
+  Fine-tune sensitivity   open
+  Reset to defaults
+```
+
+Move with the arrow keys, change a value with Enter or Space, and close with Esc.
+
+| Option | Values | Effect |
+|---|---|---|
+| Loop redirect | **enabled**, disabled | The whole extension |
+| Sensitivity | low, **normal**, high | How soon everything reacts |
+| Repeated tool calls | **note+message**, note, off | How the model is told about repeated calls |
+| Failing tools | **on**, off | Notes when one tool keeps failing |
+| Cut looping responses | **reasoning+answer**, reasoning, off | Which part of a response is watched and cut |
+| Near-identical answers | **on**, off | Message when answers repeat across turns |
+| Redirect style | gentle, **standard**, firm | Tone of the messages the model gets |
+| Extra limits from cut | never, 1, 2, **3**, 5 | When resumed requests get a thinking budget and a presence penalty |
+| Extra instruction | your text | Added to every message, for example "Ask me if you are stuck" |
+| Fine-tune sensitivity | 13 thresholds | Each limit on its own |
+
+The defaults are in bold. [Tuning](docs/tuning.md) explains what each level and threshold does, with recipes.
+
+Settings are saved in `~/.pi/agent/loop-redirect.json` and apply to every project. Other Pi sessions that are already
+open pick them up with your next message there.
+
+### Without the menu
+
+The same options work as arguments, with completion. This is also the way to change them where Pi has no terminal
+screen.
 
 | Command | Effect |
 |---|---|
-| `/loopredirect` | Shows whether it is on, and the counters |
-| `/loopredirect off` | Turns detection off |
-| `/loopredirect on` | Turns it back on |
+| `/loop-redirect enable`, `/loop-redirect disable` | Turn it on or off |
+| `/loop-redirect status` | Show the options and this session's counters |
+| `/loop-redirect sensitivity high` | Set an option. `/loop-redirect sensitivity` shows its value and choices |
+| `/loop-redirect instruction Ask me if you are stuck.` | Set the extra instruction. `none` removes it |
+| `/loop-redirect reset` | Put everything back to the defaults |
 
-The status line reads:
-
-```text
-loop-redirect on | notes 2, steers 1, cuts 1 | cuts this prompt 1 (damped after 2)
-```
-
-- **notes**: tool results that got a note.
-- **steers**: messages sent to the model, including the one after each cut.
-- **cuts**: responses that were cut.
-- **cuts this prompt**: cuts since your last message.
-
-The on/off state and the counters live in memory. `/reload` or a new Pi process turns the extension on again and resets
-them.
+The names to type are in [Tuning](docs/tuning.md).
 
 ## Before you use it
 
@@ -90,31 +125,29 @@ them.
   unattended run, watch the cost or set a limit somewhere else.
 - **The third cut adds provider-specific fields.** `thinking_token_budget`, `thinking_budget` and `presence_penalty`
   suit OpenAI-compatible local servers such as oMLX, where this extension is used. An API that rejects unknown fields
-  may refuse that one request. To avoid it, set `escalateAfterCuts` to `Infinity`
-  ([Tuning](docs/tuning.md#cloud-providers)).
+  may refuse that one request. To avoid it, set **Extra limits from cut** to `never`.
 - **Intended repetition can look like a loop.** Polling the same command gets notes, which the model is told it may
   ignore. An answer that really contains the same long sentence 4 times, such as generated test data, is cut.
 
 [Known limits](docs/how-it-works.md#known-limits) lists what it does not detect.
 
-## Tuning
-
-All thresholds are in the `CFG` object at the top of [`index.ts`](index.ts). [Tuning](docs/tuning.md) describes every
-value and has recipes for common cases.
-
 ## Privacy
 
-The extension runs inside Pi. It sends nothing anywhere and stores nothing itself. Its messages are part of the
+The extension runs inside Pi. It sends nothing anywhere and writes one file, its
+settings. Its messages are part of the
 conversation, so Pi saves them in the session and sends them to your model like any other message. A redirect message
 quotes up to 160 characters of the repeated text.
 
 ## Uninstall
 
 ```bash
-pi remove git:github.com/jpbraga/loop-redirect
+pi remove npm:pi-loop-redirect
 ```
 
-If you linked a clone, delete the link: `rm ~/.pi/agent/extensions/loop-redirect`.
+If you installed it from GitHub, use `pi remove git:github.com/jpbraga/loop-redirect`.
+
+If you linked a clone, delete the link: `rm ~/.pi/agent/extensions/loop-redirect`. Your settings stay in
+`~/.pi/agent/loop-redirect.json`; delete that file too if you do not want them.
 
 ## Development
 
@@ -127,10 +160,13 @@ a model. After an edit, run `/reload` in Pi to load it.
 
 | Path | Content |
 |---|---|
-| `index.ts` | The extension |
+| `index.ts` | The detectors and their reactions |
+| `settings.ts` | Options, sensitivity levels and the settings file |
+| `menu.ts` | The `/loop-redirect` command and screen |
+| `messages.ts` | The texts the model gets, in three styles |
 | `test/index.test.ts` | Tests, with a stand-in for Pi's extension API |
 | `docs/how-it-works.md` | Detectors, event order, messages and limits |
-| `docs/tuning.md` | Every threshold, with recipes |
+| `docs/tuning.md` | Every option, with recipes |
 
 ## License
 

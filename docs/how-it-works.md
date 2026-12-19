@@ -11,18 +11,19 @@ for the model. One, for loops inside a single response, has to cut the response.
 - [Events used](#events-used)
 - [Known limits](#known-limits)
 
-Names such as `toolWindow` refer to the settings described in [Tuning](tuning.md).
+The numbers below are for the default settings, sensitivity `normal` and style `standard`. Names such as `noteAt` refer to
+the options described in [Tuning](tuning.md), which you change with `/loop-redirect`.
 
 ## Repeated tool calls
 
 Each call is reduced to a signature: the tool name plus its arguments. The order of argument keys does not matter. The
-last 12 signatures are kept (`toolWindow`), so repeats count even with other calls in between.
+last 12 signatures are kept (`window`), so repeats count even with other calls in between.
 
 | Identical calls in the window | Response |
 |---|---|
 | 1 or 2 | Nothing |
-| 3 or more (`toolRepeatNote`) | A note is added to the result |
-| 5 or more (`toolRepeatSteer`) | Also a steering message, once per signature and prompt |
+| 3 or more (`noteAt`) | A note is added to the result |
+| 5 or more (`messageAt`) | Also a steering message, once per signature and prompt |
 
 The call always runs. The note says so, and leaves room for repetition on purpose:
 
@@ -36,7 +37,7 @@ Calls made from inside another tool are ignored. Only the calls the model makes 
 
 ## Failing tools
 
-When the same tool returns an error 3 times in a row (`failStreak`), each further error result gets a note, whatever the
+When the same tool returns an error 3 times in a row (`failuresAt`), each further error result gets a note, whatever the
 arguments were:
 
 > [loop-redirect] `edit` has failed 3 times in a row. Do not retry blindly: read the error, fix the cause, or use another
@@ -46,9 +47,9 @@ One success of that tool clears its streak. Other tools do not affect it.
 
 ## Loops inside one response
 
-While the model streams, its reasoning and its answer are checked separately, every 400 new characters (`checkEvery`).
+While the model streams, its reasoning and its answer are checked separately, every 400 new characters.
 Before comparing, the text is put in lower case, and Markdown symbols, quotes, hyphens and extra spaces are removed.
-Nothing is checked until this normalized text reaches 1,500 characters (`minStream`).
+Nothing is checked until this normalized text reaches 1,500 characters (`minLength`).
 
 Any one of these three checks is enough:
 
@@ -61,7 +62,7 @@ Any one of these three checks is enough:
 ### What happens on a cut
 
 1. The response is aborted.
-2. The saved message is trimmed. Reasoning longer than 1,200 characters keeps its first 1,200 (`keepOnCut`), followed by
+2. The saved message is trimmed. Reasoning longer than 1,200 characters keeps its first 1,200 (`keepLength`), followed by
    `[... repeated reasoning removed by loop-redirect]`. The answer text is trimmed the same way only if the answer was
    the part that looped.
 3. When Pi has settled, the extension sends a redirect message that starts a new turn. You do not need to type
@@ -72,7 +73,7 @@ next concrete step, and suggests writing very large outputs in parts.
 
 ### From the third cut on
 
-A model that loops again after two redirects (`escalateAfterCuts`) usually needs more than words. The request that
+A model that loops again after two redirects (`limits`) usually needs more than words. The request that
 resumes the run after the third and later cuts gets:
 
 | Field | Value |
@@ -98,7 +99,7 @@ change the approach or to say what is blocking it. The count then starts over.
 |---|---|
 | Tool calls, failures, answers, cuts of this prompt | Your next message |
 | Failures of one tool | A success of that tool |
-| Totals shown by `/loopredirect`, on/off state | `/reload` or a new Pi process |
+| Totals shown by `/loop-redirect` | `/reload` or a new Pi process |
 
 Messages the extension sends itself do not reset anything. That is how it knows that a resumed run has looped again.
 
@@ -106,7 +107,7 @@ Messages the extension sends itself do not reset anything. That is how it knows 
 
 | Pi event | Use |
 |---|---|
-| `input` | Reset the counters on a user message |
+| `input` | Reset the counters and read the settings again on a user message |
 | `tool_call` | Count identical calls, send the steering message |
 | `tool_result` | Add notes |
 | `message_start`, `message_update` | Follow the stream and look for loops |
