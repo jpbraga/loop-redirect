@@ -1,0 +1,17 @@
+{
+  "name": "pi-loop-redirect",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Pi extension: detects loops (repeated tool calls, reasoning or answers) and redirects the agent instead of stopping it.",
+  "keywords": ["pi-package", "pi", "pi-extension", "loop-detection", "local-llm"],
+  "license": "MIT",
+  "author": "Joao Paulo Braga",
+  "homepage": "https://github.com/jpbraga/loop-redirect#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/jpbraga/loop-redirect.git" },
+  "bugs": { "url": "https://github.com/jpbraga/loop-redirect/issues" },
+  "type": "module",
+  "files": ["index.ts", "docs", "README.md", "LICENSE", "CHANGELOG.md"],
+  "pi": { "extensions": ["./index.ts"] },
+  "peerDependencies": { "@earendil-works/pi-coding-agent": "*" },
+  "scripts": { "test": "node --test 'test/*.test.ts'" }
+}
